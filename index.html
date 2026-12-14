@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>VSEPR shape lab</title>
-<meta name="claude:search" content="Interactive 3D VSEPR simulator. Pick the number of electron domains and lone pairs, then rotate the molecule, click two pairs to measure the angle between them, and compare ideal with real bond angles. Covers linear, trigonal planar, bent, tetrahedral, trigonal pyramidal, trigonal bipyramidal, seesaw, T-shaped, octahedral, square pyramidal and square planar shapes. Looks like a chemistry lab instrument with a 3D stage.">
+<meta name="claude:search" content="Interactive 3D VSEPR simulator. Pick the number of electron areas and lone pairs, then rotate the molecule, click two pairs to measure the angle between them, and compare ideal with real bond angles. Covers linear, trigonal planar, bent, tetrahedral, trigonal pyramidal, trigonal bipyramidal, seesaw, T-shaped, octahedral, square pyramidal and square planar shapes. Also has a 2D exam drawing view with wedges and dashes for AQA A-level chemistry. Looks like a chemistry lab instrument with a 3D stage.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +20,7 @@
     --chip: #e6eaf1;
     --stage-a: #f8fafd;
     --stage-b: #d9e0ea;
+    --amber: #b86e00; --draw: #1a8a4a; --draw-ink: #ffffff;
     --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -28,13 +29,13 @@
     :root:not([data-theme="light"]) {
       --bg: #0f141a; --panel: #171e27; --ink: #e8edf3; --muted: #94a1b1; --line: #2a3441;
       --accent: #86a2ff; --accent-ink: #0a1022; --lp: #f2b04a; --sel: #ff6b7a; --chip: #212b37;
-      --stage-a: #202a37; --stage-b: #0c1015; color-scheme: dark;
+      --stage-a: #202a37; --stage-b: #0c1015; --amber: #f2b04a; --draw: #4ade80; --draw-ink: #052e16; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #0f141a; --panel: #171e27; --ink: #e8edf3; --muted: #94a1b1; --line: #2a3441;
     --accent: #86a2ff; --accent-ink: #0a1022; --lp: #f2b04a; --sel: #ff6b7a; --chip: #212b37;
-    --stage-a: #202a37; --stage-b: #0c1015; color-scheme: dark;
+    --stage-a: #202a37; --stage-b: #0c1015; --amber: #f2b04a; --draw: #4ade80; --draw-ink: #052e16; color-scheme: dark;
   }
   * { box-sizing: border-box; }
   body {
@@ -71,11 +72,17 @@
   .group { margin-top: 12px; }
   .group h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { display: grid; gap: 1px; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); min-width: 0; flex: 1 1 110px; }
-  .chip b { font-family: var(--font-mono); font-size: 14px; }
+  .chip { display: grid; gap: 1px; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--chip); min-width: 0; flex: 1 1 130px; }
+  .chip b { font-family: var(--font-display); font-size: 14.5px; line-height: 1.2; }
   .chip small { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
   .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .chip[aria-pressed="true"] small { color: inherit; opacity: 0.85; }
+  .chip small { font-family: var(--font-mono); }
+  .chip.draw, .chip.draw[aria-pressed="true"] { border-color: var(--draw); box-shadow: inset 0 0 0 1px var(--draw); }
+  .chip.rep, .chip.rep[aria-pressed="true"] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+  .badge { justify-self: start; margin-top: 4px; font-family: var(--font-body); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; line-height: 1.5; }
+  .badge.g { background: var(--draw); color: var(--draw-ink); }
+  .badge.a { background: var(--amber); color: var(--draw-ink); }
 
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
@@ -92,7 +99,7 @@
   .stage.drag { cursor: grabbing; }
   .stage canvas { display: block; width: 100%; height: 100%; }
   .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .tag { position: absolute; left: 0; top: 0; font-family: var(--font-mono); font-weight: 700; font-size: 12px; will-change: transform; }
+  .tag { position: absolute; left: 0; top: 0; font-family: var(--font-mono); font-weight: 700; font-size: 12px; white-space: nowrap; text-shadow: 0 0 3px var(--stage-b), 0 0 3px var(--stage-b), 0 0 6px var(--stage-b); will-change: transform; }
   .tag.x { color: var(--muted); } .tag.e { color: var(--lp); } .tag.a { color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   .tag.ang { color: var(--sel); font-size: 13px; background: var(--panel); border: 1px solid var(--sel); border-radius: 999px; padding: 1px 7px; }
   .readout {
@@ -108,29 +115,59 @@
   .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
   .nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); }
 
-  .card .formula { font-family: var(--font-mono); font-weight: 700; font-size: 30px; line-height: 1.1; }
-  .card .gname { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin: 2px 0 10px; }
+  .card .formula { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: -0.01em; }
+  .card .gname { font-family: var(--font-mono); font-weight: 500; font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
   .card .why { margin: 0 0 12px; color: var(--ink); }
   dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 14px; }
   dt { color: var(--muted); font-size: 12.5px; }
   dd { margin: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
   dd.mono { font-family: var(--font-mono); font-size: 12.5px; }
   .pair-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+  .banner { margin: 0 0 12px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.35; border: 1px solid; border-left-width: 4px; color: var(--ink); }
+  .banner.amber { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
+  .banner.green { border-color: var(--draw); background: color-mix(in srgb, var(--draw) 14%, transparent); }
+
+  /* 2D exam drawing view */
+  .draw2d { position: absolute; inset: 0; display: none; flex-direction: column; gap: 8px; padding: 12px; cursor: default; }
+  .stage.v2d .draw2d { display: flex; }
+  .stage.v2d canvas, .stage.v2d .labels, .stage.v2d .readout { display: none; }
+  .stage.v2d { cursor: default; touch-action: auto; }
+  .stagecol.is2d .only3d { display: none; }
+  .paper { flex: 1; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; }
+  .paper svg { width: 100%; height: 100%; display: block; }
+  .dkey { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 0 2px; }
+  .dkey span { display: inline-flex; align-items: center; gap: 7px; }
+  .d-note { margin: 0; padding: 0 2px; font-size: 13px; color: var(--ink); }
+  .d-bond { stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; fill: none; }
+  .d-wedge { fill: var(--ink); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; }
+  .d-dash { stroke: var(--ink); stroke-width: 2.4; }
+  .d-lobe { fill: color-mix(in srgb, var(--lp) 30%, transparent); stroke: var(--lp); stroke-width: 2; }
+  .d-dot { fill: var(--lp); }
+  .d-arc { fill: none; stroke: var(--sel); stroke-width: 1.8; }
+  .d-ext { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; }
+  .d-dim { stroke: var(--sel); stroke-width: 1.8; }
+  .d-atom { font-family: var(--font-display); font-weight: 700; font-size: 26px; fill: var(--ink); stroke: var(--panel); stroke-width: 7px; paint-order: stroke; stroke-linejoin: round; }
+  .d-atom.c { fill: #1c9c88; font-size: 30px; }
+  .d-ang { font-family: var(--font-mono); font-weight: 700; font-size: 14px; fill: var(--sel); stroke: var(--panel); stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }
+  .d-title { font-family: var(--font-mono); font-weight: 700; font-size: 30px; fill: var(--ink); }
+  .d-sub { font-family: var(--font-body); font-size: 14px; fill: var(--muted); }
+  .d-tag.g { fill: var(--draw); } .d-tag.a { fill: var(--amber); }
+  .d-tagt { font-family: var(--font-body); font-weight: 700; font-size: 13px; fill: var(--draw-ink); }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
 <div class="wrap">
   <header>
     <h1>VSEPR shape lab</h1>
-    <p>Pick how many electron domains surround the central atom and how many of them are lone pairs. Rotate the model, click any two pairs, and read the angle between them.</p>
+    <p>Pick how many electron areas surround the central atom and how many of them are lone pairs. Rotate the model, click any two pairs, and read the angle between them.</p>
   </header>
 
   <main class="lab">
     <section class="pick panel" aria-label="Choose a shape">
       <h2>Choose a shape</h2>
       <div class="steppers">
-        <div class="stepper"><span>Electron domains</span>
-          <div class="ctl"><button id="snDown" aria-label="One fewer electron domain">&minus;</button><output id="snOut">4</output><button id="snUp" aria-label="One more electron domain">+</button></div></div>
+        <div class="stepper"><span>Electron areas</span>
+          <div class="ctl"><button id="snDown" aria-label="One fewer electron area">&minus;</button><output id="snOut">4</output><button id="snUp" aria-label="One more electron area">+</button></div></div>
         <div class="stepper"><span>Lone pairs</span>
           <div class="ctl"><button id="lpDown" aria-label="One fewer lone pair">&minus;</button><output id="lpOut">0</output><button id="lpUp" aria-label="One more lone pair">+</button></div></div>
       </div>
@@ -139,27 +176,30 @@
 
     <section class="stagecol" aria-label="3D model">
       <div class="toolbar">
-        <div class="seg" role="group" aria-label="Angles shown">
+        <div class="seg" role="group" aria-label="View">
+          <button id="v3d" aria-pressed="true">3D Model</button>
+          <button id="v2d" aria-pressed="false">2D Exam Drawing</button>
+        </div>
+        <div class="seg only3d" role="group" aria-label="Angles shown">
           <button id="mIdeal" aria-pressed="false">Ideal angles</button>
           <button id="mReal" aria-pressed="true">Real angles</button>
         </div>
-        <button class="tog" id="tClouds" aria-pressed="false">Bond clouds</button>
-        <button class="tog" id="tLabels" aria-pressed="true">Labels</button>
-        <button class="tog" id="tSpin" aria-pressed="false">Auto-rotate</button>
-        <button class="tog" id="tReset">Reset view</button>
+        <button class="tog only3d" id="tLabels" aria-pressed="true">Labels</button>
+        <button class="tog only3d" id="tSpin" aria-pressed="false">Auto-rotate</button>
+        <button class="tog only3d" id="tReset">Reset view</button>
       </div>
       <div class="stage" id="stage" tabindex="0" aria-label="3D molecule. Drag to rotate, use arrow keys to turn it, scroll or pinch to zoom.">
         <div class="labels" id="labels"></div>
+        <div class="draw2d" id="draw2d"><div class="paper" id="paper"></div><div class="dkey" id="dkey"></div><p class="d-note" id="dnote"></p></div>
         <div class="readout" id="readout" aria-live="polite">
           <span class="k" id="roK">Angle</span><span class="v" id="roV">&nbsp;</span><span class="s" id="roS"></span>
         </div>
       </div>
-      <p class="hint">Drag to rotate. Scroll or pinch to zoom. Click two bonds, atoms or lone pairs to measure the angle between them.</p>
-      <div class="legend">
-        <span><i style="background:#1c9c88"></i>Central atom (A)</span>
-        <span><i style="background:#c3cddb;border:1px solid #8e9bad"></i>Bonded atom (X)</span>
-        <span><i style="background:#f0a21a"></i>Lone pair (E)</span>
-        <span><i style="background:#4d73ff;opacity:.6"></i>Bonding pair cloud</span>
+      <p class="hint only3d">Drag to rotate. Scroll or pinch to zoom. Click two bonds, atoms or lone pairs to measure the angle between them.</p>
+      <div class="legend only3d">
+        <span><i style="background:#1c9c88"></i>Central atom</span>
+        <span><i style="background:#c3cddb;border:1px solid #8e9bad"></i>Bonded atom</span>
+        <span><i style="background:#f0a21a"></i>Lone pair</span>
       </div>
     </section>
 
@@ -167,6 +207,8 @@
       <h2>Shape data</h2>
       <div class="formula" id="fm"></div>
       <div class="gname" id="gn"></div>
+      <div class="banner amber" id="bnRep" hidden>⚠️ Repeat / Extension shape (not a primary AQA A-Level target)</div>
+      <div class="banner green" id="bnDraw" hidden>✏️ Must-Draw 3D shape: AQA expects wedges and dashes in the exam</div>
       <p class="why" id="why"></p>
       <dl>
         <dt>Electron geometry</dt><dd id="eg"></dd>
@@ -194,7 +236,7 @@
   var rad = function (d) { return d * Math.PI / 180; };
   var YAX = V(0, 1, 0);
 
-  /* ---------- base (ideal) electron-domain directions ---------- */
+  /* ---------- base (ideal) electron-area directions ---------- */
   var B2 = [V(1, 0, 0), V(-1, 0, 0)];
   var B3 = [0, 1, 2].map(function (k) { var a = rad(90 + 120 * k); return V(Math.cos(a), 0, Math.sin(a)); });
   var s83 = Math.sqrt(8) / 3;
@@ -245,17 +287,17 @@
 
   /* [sn, lone pairs, name, electron geometry, base, lone indices, real fn, ideal text, real text, hybrid, polarity, examples, why] */
   var CASES = [
-    [2, 0, "Linear", "Linear", B2, [], function () { return clone(B2); }, "180°", "180°", "sp", "Nonpolar", "CO₂, BeCl₂", "Two domains stay as far apart as they can, on opposite sides of the central atom."],
-    [3, 0, "Trigonal planar", "Trigonal planar", B3, [], function () { return clone(B3); }, "120°", "120°", "sp²", "Nonpolar", "BF₃, SO₃", "Three domains spread out in one plane, 120° apart."],
+    [2, 0, "Linear", "Linear", B2, [], function () { return clone(B2); }, "180°", "180°", "sp", "Nonpolar", "CO₂, BeCl₂", "Two areas stay as far apart as they can, on opposite sides of the central atom."],
+    [3, 0, "Trigonal planar", "Trigonal planar", B3, [], function () { return clone(B3); }, "120°", "120°", "sp²", "Nonpolar", "BF₃, SO₃", "Three areas spread out in one plane, 120° apart."],
     [3, 1, "Bent", "Trigonal planar", B3, [0], realAX2E, "120°", "117.5° (120° − 2.5°)", "sp²", "Polar", "SO₂, O₃", "The lone pair takes one of the three planar positions. It repels the bonds more than a bonding pair would, so the angle falls by 2.5° to 117.5°."],
-    [4, 0, "Tetrahedral", "Tetrahedral", B4, [], function () { return clone(B4); }, "109.5°", "109.5°", "sp³", "Nonpolar", "CH₄, CCl₄", "Four domains point at the corners of a tetrahedron, the arrangement that keeps them furthest apart."],
+    [4, 0, "Tetrahedral", "Tetrahedral", B4, [], function () { return clone(B4); }, "109.5°", "109.5°", "sp³", "Nonpolar", "CH₄, CCl₄", "Four areas point at the corners of a tetrahedron, the arrangement that keeps them furthest apart."],
     [4, 1, "Trigonal pyramidal", "Tetrahedral", B4, [0], realAX3E, "109.5°", "107° (109.5° − 2.5°)", "sp³", "Polar", "NH₃, PCl₃", "A lone pair takes one tetrahedral position and presses the three bonds down. The angle closes by 2.5°, from 109.5° to 107°."],
     [4, 2, "Bent", "Tetrahedral", B4, [0, 1], realAX2E2, "109.5°", "104.5° (109.5° − 2 × 2.5°)", "sp³", "Polar", "H₂O, OF₂", "Lone pairs repel more strongly than bonding pairs. Each one takes 2.5° off the angle, so 109.5° becomes 104.5°."],
     [5, 0, "Trigonal bipyramidal", "Trigonal bipyramidal", B5, [], function () { return clone(B5); }, "90°, 120°, 180°", "90°, 120°, 180°", "sp³d", "Nonpolar", "PCl₅, PF₅", "Two axial and three equatorial positions. Axial to equatorial is 90°, equatorial to equatorial is 120°."],
     [5, 1, "Seesaw", "Trigonal bipyramidal", B5, [2], realAX4E, "90°, 120°, 180°", "ax–eq 87.5°, eq–eq 117.5°, ax–ax ≈ 170°", "sp³d", "Polar", "SF₄, TeCl₄", "The lone pair goes equatorial, where it has only two 90° neighbours. The four bonds form a seesaw, and the lone pair takes 2.5° off the 90° and 120° angles."],
     [5, 2, "T-shaped", "Trigonal bipyramidal", B5, [3, 4], realAX3E2, "90°, 180°", "85° (90° − 2 × 2.5°)", "sp³d", "Polar", "ClF₃, BrF₃", "Both lone pairs go equatorial. Each one takes 2.5° off the 90° angle, so the axial bonds sit 85° from the third bond."],
     [5, 3, "Linear", "Trigonal bipyramidal", B5, [2, 3, 4], function () { return clone(B5); }, "180°", "180°", "sp³d", "Nonpolar", "XeF₂, I₃⁻", "Three equatorial lone pairs cancel each other, leaving the two axial bonds exactly opposite."],
-    [6, 0, "Octahedral", "Octahedral", B6, [], function () { return clone(B6); }, "90°, 180°", "90°, 180°", "sp³d²", "Nonpolar", "SF₆", "Six domains point along ±x, ±y and ±z. Every neighbouring angle is 90°."],
+    [6, 0, "Octahedral", "Octahedral", B6, [], function () { return clone(B6); }, "90°, 180°", "90°, 180°", "sp³d²", "Nonpolar", "SF₆", "Six areas point along ±x, ±y and ±z. Every neighbouring angle is 90°."],
     [6, 1, "Square pyramidal", "Octahedral", B6, [0], realAX5E, "90°, 180°", "87.5° (90° − 2.5°)", "sp³d²", "Polar", "BrF₅, IF₅", "The lone pair takes one octahedral position. It takes 2.5° off the 90° angles between the base bonds and the bond opposite it."],
     [6, 2, "Square planar", "Octahedral", B6, [0, 1], function () { return clone(B6); }, "90°, 180°", "90°, 180°", "sp³d²", "Nonpolar", "XeF₄, ICl₄⁻", "Two lone pairs sit opposite each other, 180° apart. The four bonds stay in one square plane."]
   ].map(function (r) {
@@ -263,7 +305,7 @@
   });
   var MAXE = { 2: 0, 3: 1, 4: 2, 5: 3, 6: 2 };
   function sub(n) { return "<sub>" + n + "</sub>"; }
-  function formula(c) { var n = c.sn - c.e; return "AX" + (n > 1 ? sub(n) : "") + (c.e ? "E" + (c.e > 1 ? sub(c.e) : "") : ""); }
+  function counts(c) { return (c.sn - c.e) + " bonding, " + c.e + " lone"; }
   function findCase(sn, e) { for (var i = 0; i < CASES.length; i++) if (CASES[i].sn === sn && CASES[i].e === e) return CASES[i]; return null; }
 
   /* ---------- three.js scene ---------- */
@@ -295,14 +337,13 @@
     return new THREE.LatheGeometry(pts, 28);
   }
   var gLP = lobeGeom(0.25, 1.9, 0.62);
-  var gCloud = lobeGeom(0.3, 1.75, 0.5);
   var gBond = new THREE.CylinderGeometry(0.09, 0.09, BOND_L, 20); gBond.translate(0, BOND_L / 2, 0);
   var gAtom = new THREE.SphereGeometry(0.38, 32, 24);
   var gCenter = new THREE.SphereGeometry(0.5, 32, 24);
   var gDot = new THREE.SphereGeometry(0.07, 12, 10);
   var gSel = new THREE.CylinderGeometry(0.022, 0.022, 1, 8); gSel.translate(0, 0.5, 0);
 
-  var cur = null, doms = [], sel = [], tMix = 0, mode = "real", showClouds = false, showLabels = true, auto = false, dragging = false, dirty = true;
+  var cur = null, doms = [], sel = [], tMix = 0, mode = "real", view2d = false, showLabels = true, auto = false, dragging = false, dirty = true;
   var labelsEl = document.getElementById("labels");
   var labelItems = [];
   var angleTag = null, arcMesh = null, arcMid = null;
@@ -325,8 +366,7 @@
     cur = c; disposeGroup(molGroup); doms = [];
     labelsEl.innerHTML = ""; labelItems = []; angleTag = null;
     var center = new THREE.Mesh(gCenter, mat(COL.center)); molGroup.add(center);
-    addLabel("a", "A", function () { return V(0, 0, 0); });
-    var real = c.realFn();
+    var real = c.realFn(), seenX = false, seenE = false;
     c.base.forEach(function (b, i) {
       var lone = c.lone.indexOf(i) >= 0;
       var g = new THREE.Group(); molGroup.add(g);
@@ -338,18 +378,19 @@
         [-1, 1].forEach(function (sgn) { var dot = new THREE.Mesh(gDot, d.mats.dot); dot.position.set(sgn * 0.14, 1.1, 0); dot.userData.dom = i; g.add(dot); });
         d.lobe = lobe;
       } else {
-        d.mats.bond = mat(COL.bond); d.mats.atom = mat(COL.ligand); d.mats.cloud = mat(COL.cloud, { opacity: 0.2 });
+        d.mats.bond = mat(COL.bond); d.mats.atom = mat(COL.ligand); 
         var bond = new THREE.Mesh(gBond, d.mats.bond); bond.userData.dom = i; g.add(bond);
         var atom = new THREE.Mesh(gAtom, d.mats.atom); atom.position.y = BOND_L; atom.userData.dom = i; g.add(atom);
-        var cloud = new THREE.Mesh(gCloud, d.mats.cloud); cloud.userData.dom = i; cloud.visible = showClouds; g.add(cloud);
-        d.cloud = cloud;
       }
       doms.push(d);
-      addLabel(lone ? "e" : "x", lone ? "E" : "X", function () { return d.dir.clone().multiplyScalar(lone ? 2.25 : 2.6); });
+      if (lone ? !seenE : !seenX) {
+        if (lone) seenE = true; else seenX = true;
+        addLabel(lone ? "e" : "x", lone ? "Lone pair" : "Bonding pair", function () { return d.dir.clone().multiplyScalar(lone ? 2.55 : 2.95); });
+      }
     });
     tMix = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches && mode === "real" ? 1 : 0;
     sel = doms.filter(function (d) { return !d.lone; }).slice(0, 2).map(function (d) { return d.i; });
-    dirty = true; paintAll(); renderInfo(c); renderChips(); updateSteppers();
+    dirty = true; paintAll(); renderInfo(c); renderChips(); updateSteppers(); if (view2d) renderDraw(c);
   }
 
   function addLabel(kind, text, posFn) {
@@ -369,7 +410,6 @@
       if (d.lone) { d.mats.lobe.color.setHex(on ? COL.sel : COL.lp); d.mats.lobe.opacity = on ? 0.75 : 0.5; }
       else {
         d.mats.atom.color.setHex(on ? COL.sel : COL.ligand); d.mats.bond.color.setHex(on ? COL.sel : COL.bond);
-        d.mats.cloud.color.setHex(on ? COL.sel : COL.cloud); d.mats.cloud.opacity = on ? 0.35 : 0.2;
       }
     });
   }
@@ -406,8 +446,8 @@
       var a = doms[sel[0]], b = doms[sel[1]];
       var ang = Math.acos(Math.max(-1, Math.min(1, a.dir.dot(b.dir)))) * 180 / Math.PI;
       var idl = Math.acos(Math.max(-1, Math.min(1, a.ideal.dot(b.ideal)))) * 180 / Math.PI;
-      var types = [pairType(a), pairType(b)].sort().join("–A–");
-      k.textContent = types.replace("E–A–X", "X–A–E") + (mode === "real" ? " angle" : " angle, ideal");
+      var nm = function (d) { return d.lone ? "Lone pair" : "Bonding pair"; };
+      k.textContent = [nm(a), nm(b)].sort().join(" – ") + (mode === "real" ? " angle" : " angle, ideal");
       v.textContent = ang.toFixed(1) + "°";
       var diff = ang - idl;
       s.textContent = Math.abs(diff) < 0.5 ? "Matches the ideal " + idl.toFixed(1) + "°" : (diff < 0 ? "Narrower" : "Wider") + " than the ideal " + idl.toFixed(1) + "°";
@@ -495,9 +535,108 @@
     else if (tMix !== T) { tMix = T; dirty = true; }
     if (dirty) { apply(); dirty = false; }
     if (auto && !dragging) molGroup.quaternion.premultiply(qAuto.setFromAxisAngle(YAX, dt * 0.5));
-    renderer.render(scene, camera); updateLabels();
+    if (!view2d) { renderer.render(scene, camera); updateLabels(); }
     requestAnimationFrame(frame);
   }
+
+  /* ---------- AQA exam helpers and 2D exam drawings ---------- */
+  var MUST = { "4-0": 1, "4-1": 1, "5-0": 1, "6-0": 1, "6-2": 1 };
+  var REPEAT = { "3-1": 1, "5-1": 1, "5-2": 1, "5-3": 1, "6-1": 1 };
+  var cid = function (c) { return c.sn + "-" + c.e; };
+
+  /* lig: [angle (degrees, 0 = right, 90 = up), symbol, l = line | w = solid wedge | d = dashed wedge]; lp: lone pair angles; arcs: [from, to, radius, label] */
+  var DRAW = {
+    "2-0": { mol: "BeCl₂", c: "Be", lig: [[180, "Cl", "l"], [0, "Cl", "l"]], lp: [], arcs: [], dim: "180°",
+      note: "Both Be–Cl bonds lie in the plane of the paper, so only flat lines are needed. Cl–Be–Cl = 180°." },
+    "3-0": { mol: "BF₃", c: "B", lig: [[90, "F", "l"], [210, "F", "l"], [330, "F", "l"]], lp: [], arcs: [[210, 330, 38, "120°"]],
+      note: "All three bonds are in the plane, so flat lines only. Every F–B–F angle is 120°." },
+    "3-1": { mol: "SnCl₂", c: "Sn", lig: [[211.25, "Cl", "l"], [328.75, "Cl", "l"]], lp: [90], arcs: [[211.25, 328.75, 38, "117.5°"]],
+      note: "The lone pair takes one of the three planar positions and squeezes the bonds: 120° − 2.5° = 117.5°." },
+    "4-0": { mol: "CH₄", c: "C", lig: [[90, "H", "l"], [215, "H", "l"], [320, "H", "w"], [30, "H", "d"]], lp: [], arcs: [[215, 320, 38, "109.5°"]],
+      note: "Two bonds in the plane (lines), one coming towards you (solid wedge), one going away (dashed wedge). H–C–H = 109.5°." },
+    "4-1": { mol: "NH₃", c: "N", lig: [[205, "H", "l"], [300, "H", "w"], [25, "H", "d"]], lp: [90], arcs: [[205, 300, 38, "107°"]],
+      note: "The lone pair sits on top and the three N–H bonds form a pyramid. 109.5° − 2.5° = 107°." },
+    "4-2": { mol: "H₂O", c: "O", lig: [[217.75, "H", "l"], [322.25, "H", "l"]], lp: [125, 55], arcs: [[217.75, 322.25, 38, "104.5°"]],
+      note: "Two lone pairs squeeze the bonds: 109.5° − 2 × 2.5° = 104.5°. Drawn flat in the plane of the paper." },
+    "5-0": { mol: "PCl₅", c: "P", lig: [[90, "Cl", "l"], [270, "Cl", "l"], [180, "Cl", "l"], [335, "Cl", "w"], [25, "Cl", "d"]], lp: [], arcs: [[90, 180, 36, "90°"], [335, 385, 62, "120°"]],
+      note: "Axial bonds (up and down) are 90° to the equatorial bonds. The three equatorial bonds are 120° apart. Axial to axial = 180°." },
+    "5-1": { mol: "SF₄", c: "S", lig: [[90, "F", "l"], [270, "F", "l"], [335, "F", "w"], [25, "F", "d"]], lp: [180], arcs: [[25, 90, 36, "87.5°"], [335, 385, 62, "117.5°"]],
+      note: "The lone pair sits in an equatorial position, giving a seesaw. Each angle is reduced by 2.5° (90° to 87.5°, 120° to 117.5°)." },
+    "5-2": { mol: "ClF₃", c: "Cl", lig: [[90, "F", "l"], [270, "F", "l"], [180, "F", "l"]], lp: [335, 25], arcs: [[90, 180, 38, "85°"]],
+      note: "Both lone pairs are equatorial, leaving three bonds in a T. 90° − 2 × 2.5° = 85°." },
+    "5-3": { mol: "XeF₂", c: "Xe", lig: [[180, "F", "l"], [0, "F", "l"]], lp: [90, 210, 330], arcs: [], dim: "180°",
+      note: "Three equatorial lone pairs cancel out, so the two bonds point in exactly opposite directions: 180°." },
+    "6-0": { mol: "SF₆", c: "S", lig: [[90, "F", "l"], [270, "F", "l"], [180, "F", "l"], [0, "F", "l"], [225, "F", "w"], [45, "F", "d"]], lp: [], arcs: [[90, 180, 36, "90°"]],
+      note: "Four bonds in the plane (lines), one wedge, one dash. Every neighbouring F–S–F angle is 90°." },
+    "6-1": { mol: "BrF₅", c: "Br", lig: [[90, "F", "l"], [180, "F", "l"], [0, "F", "l"], [225, "F", "w"], [45, "F", "d"]], lp: [270], arcs: [[90, 180, 36, "87.5°"]],
+      note: "The lone pair is opposite the top F. It pushes the base bonds towards that F: 90° − 2.5° = 87.5°." },
+    "6-2": { mol: "XeF₄", c: "Xe", lig: [[90, "F", "l"], [270, "F", "l"], [180, "F", "l"], [0, "F", "l"]], lp: [225, 45], arcs: [[90, 180, 36, "90°"]],
+      note: "Four bonds in one plane at 90°. The two lone pairs sit above and below the plane, opposite each other." }
+  };
+
+  var LOBE_D = "M 29 0 C 37 -23 73 -25 81 0 C 73 25 37 23 29 0 Z";
+  function renderDraw(c) {
+    var d = DRAW[cid(c)]; if (!d) return;
+    var CX = 280, CY = 212, L = 118, W = 9, R0 = d.c.length > 1 ? 27 : 20, R1 = 21;
+    var P = function (a, r) { var t = rad(a); return [CX + r * Math.cos(t), CY - r * Math.sin(t)]; };
+    var f = function (v) { return v.toFixed(1); };
+    var s = '<svg viewBox="0 0 560 410" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + d.mol + ' drawn with bonds, wedges and dashes">';
+    var used = {};
+    d.lp.forEach(function (a) {
+      s += '<g transform="translate(' + CX + ' ' + CY + ') rotate(' + (-a) + ')"><path class="d-lobe" d="' + LOBE_D + '"/><circle class="d-dot" cx="58" cy="-5.5" r="3.6"/><circle class="d-dot" cx="58" cy="5.5" r="3.6"/></g>';
+    });
+    d.lig.forEach(function (g) {
+      var a = g[0], t = g[2], p0 = P(a, R0), p1 = P(a, L - R1), th = rad(a), nx = Math.sin(th), ny = Math.cos(th);
+      used[t] = 1;
+      if (t === "l") {
+        s += '<line class="d-bond" x1="' + f(p0[0]) + '" y1="' + f(p0[1]) + '" x2="' + f(p1[0]) + '" y2="' + f(p1[1]) + '"/>';
+      } else if (t === "w") {
+        s += '<polygon class="d-wedge" points="' + f(p0[0]) + ',' + f(p0[1]) + ' ' + f(p1[0] + nx * W) + ',' + f(p1[1] + ny * W) + ' ' + f(p1[0] - nx * W) + ',' + f(p1[1] - ny * W) + '"/>';
+      } else {
+        for (var k = 0; k < 7; k++) {
+          var u = (k + 0.5) / 7, hw = 1.5 + (W - 1.5) * u, px = p0[0] + (p1[0] - p0[0]) * u, py = p0[1] + (p1[1] - p0[1]) * u;
+          s += '<line class="d-dash" x1="' + f(px + nx * hw) + '" y1="' + f(py + ny * hw) + '" x2="' + f(px - nx * hw) + '" y2="' + f(py - ny * hw) + '"/>';
+        }
+      }
+    });
+    d.arcs.forEach(function (ar) {
+      var p1 = P(ar[0], ar[2]), p2 = P(ar[1], ar[2]), q = P((ar[0] + ar[1]) / 2, ar[2] + 26);
+      s += '<path class="d-arc" d="M ' + f(p1[0]) + ' ' + f(p1[1]) + ' A ' + ar[2] + ' ' + ar[2] + ' 0 ' + ((ar[1] - ar[0]) > 180 ? 1 : 0) + ' 0 ' + f(p2[0]) + ' ' + f(p2[1]) + '"/>';
+      s += '<text class="d-ang" x="' + f(q[0]) + '" y="' + f(q[1]) + '" text-anchor="middle" dy=".35em">' + ar[3] + '</text>';
+    });
+    if (d.dim) {
+      var y = CY + 82;
+      s += '<line class="d-ext" x1="' + (CX - L) + '" y1="' + (CY + 24) + '" x2="' + (CX - L) + '" y2="' + (y + 10) + '"/><line class="d-ext" x1="' + (CX + L) + '" y1="' + (CY + 24) + '" x2="' + (CX + L) + '" y2="' + (y + 10) + '"/>';
+      s += '<line class="d-dim" x1="' + (CX - L) + '" y1="' + y + '" x2="' + (CX + L) + '" y2="' + y + '"/>';
+      s += '<text class="d-ang" x="' + CX + '" y="' + y + '" text-anchor="middle" dy=".35em">' + d.dim + '</text>';
+    }
+    d.lig.forEach(function (g) { var p = P(g[0], L); s += '<text class="d-atom" x="' + f(p[0]) + '" y="' + f(p[1]) + '" text-anchor="middle" dy=".35em">' + g[1] + '</text>'; });
+    s += '<text class="d-atom c" x="' + CX + '" y="' + CY + '" text-anchor="middle" dy=".35em">' + d.c + '</text>';
+    s += '<text class="d-title" x="26" y="48">' + d.mol + '</text><text class="d-sub" x="26" y="72">' + c.name + ' · ' + counts(c) + '</text>';
+    if (MUST[cid(c)]) s += '<rect class="d-tag g" x="408" y="26" width="126" height="28" rx="14"/><text class="d-tagt" x="471" y="44.5" text-anchor="middle">Must-Draw 3D</text>';
+    else if (REPEAT[cid(c)]) s += '<rect class="d-tag a" x="374" y="26" width="160" height="28" rx="14"/><text class="d-tagt" x="454" y="44.5" text-anchor="middle">Repeat / extension</text>';
+    s += '</svg>';
+    document.getElementById("paper").innerHTML = s;
+
+    var key = "";
+    key += '<span><svg width="34" height="16" viewBox="0 0 34 16"><line class="d-bond" x1="3" y1="8" x2="31" y2="8"/></svg>In the plane of the paper</span>';
+    if (used.w) key += '<span><svg width="34" height="16" viewBox="0 0 34 16"><polygon class="d-wedge" points="2,8 32,2 32,14"/></svg>Coming towards you</span>';
+    if (used.d) { var ds = ""; for (var j = 0; j < 6; j++) { var xx = 5 + j * 5.2, hh = 1 + j * 1.2; ds += '<line class="d-dash" x1="' + xx + '" y1="' + (8 - hh) + '" x2="' + xx + '" y2="' + (8 + hh) + '"/>'; } key += '<span><svg width="34" height="16" viewBox="0 0 34 16">' + ds + '</svg>Going away from you</span>'; }
+    if (d.lp.length) key += '<span><svg width="44" height="22" viewBox="0 0 44 22"><g transform="translate(-14 11) scale(.72)"><path class="d-lobe" d="' + LOBE_D + '"/><circle class="d-dot" cx="58" cy="-5.5" r="3.6"/><circle class="d-dot" cx="58" cy="5.5" r="3.6"/></g></svg>Lone pair</span>';
+    document.getElementById("dkey").innerHTML = key;
+    document.getElementById("dnote").textContent = d.note;
+  }
+
+  var stageColEl = document.querySelector(".stagecol");
+  function setView(v) {
+    view2d = v === "2d";
+    stageEl.classList.toggle("v2d", view2d); stageColEl.classList.toggle("is2d", view2d);
+    document.getElementById("v3d").setAttribute("aria-pressed", String(!view2d));
+    document.getElementById("v2d").setAttribute("aria-pressed", String(view2d));
+    if (view2d) renderDraw(cur); else dirty = true;
+  }
+  document.getElementById("v3d").onclick = function () { setView("3d"); };
+  document.getElementById("v2d").onclick = function () { setView("2d"); };
 
   /* ---------- UI ---------- */
   var groupsEl = document.getElementById("groups");
@@ -505,11 +644,13 @@
     if (!groupsEl.firstChild) {
       [2, 3, 4, 5, 6].forEach(function (sn) {
         var g = document.createElement("div"); g.className = "group";
-        g.innerHTML = '<h3>' + sn + ' electron domains</h3><div class="chips"></div>';
+        g.innerHTML = '<h3>' + sn + ' electron areas</h3><div class="chips"></div>';
         var box = g.querySelector(".chips");
         CASES.filter(function (c) { return c.sn === sn; }).forEach(function (c) {
           var b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.dataset.id = c.sn + "-" + c.e;
-          b.innerHTML = "<b>" + formula(c) + "</b><small>" + c.name + "</small>";
+          var id = c.sn + "-" + c.e;
+          b.className = "chip" + (MUST[id] ? " draw" : "") + (REPEAT[id] ? " rep" : "");
+          b.innerHTML = "<b>" + c.name + "</b><small>" + counts(c) + "</small>" + (MUST[id] ? '<span class="badge g">Must-Draw 3D</span>' : "") + (REPEAT[id] ? '<span class="badge a">Repeat / extension</span>' : "");
           b.addEventListener("click", function () { build(c); });
           box.appendChild(b);
         });
@@ -542,14 +683,14 @@
     var b = document.getElementById(id);
     b.onclick = function () { var on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); fn(on); };
   }
-  toggle("tClouds", function (on) { showClouds = on; doms.forEach(function (d) { if (d.cloud) d.cloud.visible = on; }); });
   toggle("tLabels", function (on) { showLabels = on; });
   toggle("tSpin", function (on) { auto = on; });
   document.getElementById("tReset").onclick = function () { molGroup.quaternion.copy(DEFAULT_Q); setZoom(1); };
 
   function renderInfo(c) {
     var n = c.sn - c.e, set = function (id, h) { document.getElementById(id).innerHTML = h; };
-    set("fm", formula(c)); set("gn", c.name); set("why", c.why); set("eg", c.egeo);
+    set("fm", c.name); set("gn", counts(c));
+    document.getElementById("bnRep").hidden = !REPEAT[cid(c)]; document.getElementById("bnDraw").hidden = !MUST[cid(c)]; set("why", c.why); set("eg", c.egeo);
     set("bp", String(n)); set("lpn", String(c.e)); set("ia", c.ideal); set("ra", c.real);
     set("hy", c.hyb); set("po", c.pol); set("ex", c.ex);
   }
